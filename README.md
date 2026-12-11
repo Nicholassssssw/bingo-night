@@ -20,7 +20,9 @@ Open the preview in a host tab and a guest tab. Enter the host's eight-digit roo
 
 Enable anonymous Firebase Authentication and create a Realtime Database in locked mode. Add the GitHub Pages domain under Authentication's authorized domains. Set `firebase.web.json` to the registered web configuration, including the Realtime Database URL. Firebase's web configuration belongs in the browser. Admin keys and service account credentials belong outside the repository.
 
-Deploy the rules with `firebase deploy --project YOUR_PROJECT --only database`, build with `npm run build`, and publish the repository's `docs` folder via GitHub Pages with HTTPS enforcement.
+Deploy the rules and the anonymous sign-in provider with `firebase deploy --project YOUR_PROJECT --only database,auth`, build with `npm run build`, and publish the repository's `docs` folder via GitHub Pages with HTTPS enforcement.
+
+Run `npm run test:connections -- --live` to verify the deployed setup. This creates a test room and two anonymous test identities in the Firebase project named by the web configuration.
 
 ## Room access
 

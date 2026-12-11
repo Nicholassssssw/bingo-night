@@ -25,7 +25,7 @@ const policy = [
 
 await mkdir(output, { recursive: true });
 if (emulator) {
-  for (const asset of ['style.css', 'abc-logo.jpg']) {
+  for (const asset of ['style.css', 'abc-logo.svg']) {
     await copyFile('docs/' + asset, resolve(output, asset));
   }
 }

@@ -1,26 +1,31 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { setTimeout as wait } from 'node:timers/promises';
 import { initialState, newRoomCode } from '../src/game.mjs';
 
-const authOrigin = 'http://127.0.0.1:9099';
-const dbOrigin = 'http://127.0.0.1:9000';
+const live = process.argv.includes('--live');
+const liveConfig = live ? JSON.parse(await readFile('firebase.web.json', 'utf8')) : null;
+const authOrigin = live ? 'https://identitytoolkit.googleapis.com' : 'http://127.0.0.1:9099';
+const dbOrigin = live ? liveConfig.databaseURL : 'http://127.0.0.1:9000';
 const namespace = 'demo-bingo-night-default-rtdb';
 const serverTime = { '.sv': 'timestamp' };
 
 async function createIdentity() {
-  const url = new URL('/identitytoolkit.googleapis.com/v1/accounts:signUp?key=emulator-only', authOrigin);
+  const path = live ? '/v1/accounts:signUp' : '/identitytoolkit.googleapis.com/v1/accounts:signUp';
+  const url = new URL(path, authOrigin);
+  url.searchParams.set('key', live ? liveConfig.apiKey : 'emulator-only');
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ returnSecureToken: true }),
   });
-  assert.equal(response.status, 200, 'Anonymous Auth emulator connection');
+  assert.equal(response.status, 200, 'Anonymous Firebase Auth connection');
   return response.json();
 }
 
 function request(path, { method = 'GET', token, data } = {}) {
   const url = new URL(path + '.json', dbOrigin);
-  url.searchParams.set('ns', namespace);
+  if (!live) url.searchParams.set('ns', namespace);
   if (token) url.searchParams.set('auth', token);
   return fetch(url, {
     method,

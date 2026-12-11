@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="__CSP__">
-  <meta name="theme-color" content="#05070c">
+  <meta name="theme-color" content="#090a14">
   <title>Bingo Night｜After Breakfast Club</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./app.js"></script>
@@ -14,7 +14,7 @@
   <main class="wrap" id="shell">
     <header class="masthead">
       <div class="brand">
-        <img class="brand-logo" src="./abc-logo.jpg" width="281" height="180" alt="ABC After Breakfast Club">
+        <img class="brand-logo" src="./abc-logo.svg" width="520" height="270" alt="ABC After Breakfast Club">
         <div>
           <h1>BINGO NIGHT</h1>
           <p class="subtitle">現場攪珠 · 1–75</p>
@@ -45,7 +45,7 @@
       </form>
       <div class="lobby-actions">
         <div class="divider">主持人</div>
-        <button type="button" id="create">開新房間</button>
+        <button class="create" type="button" id="create">開新房間</button>
         <button type="button" id="resume" hidden>返回主持人房間</button>
       </div>
       <p class="feedback message" id="lobby-message" role="status" hidden></p>
@@ -71,8 +71,8 @@
           </p>
           <div id="host-controls" hidden>
             <div class="draw-controls">
-              <button type="button" id="spin" disabled>啟動攪珠</button>
-              <button class="primary" type="button" id="reveal" disabled>開出號碼</button>
+              <button class="primary" type="button" id="spin" disabled>啟動攪珠</button>
+              <button class="reveal" type="button" id="reveal" disabled>開出號碼</button>
             </div>
             <button class="quiet-button" type="button" id="reset" disabled>重新一局</button>
           </div>

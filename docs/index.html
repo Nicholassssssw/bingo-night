@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://bingo-night-nw-261211-default-rtdb.asia-southeast1.firebasedatabase.app wss://bingo-night-nw-261211-default-rtdb.asia-southeast1.firebasedatabase.app wss://*.firebasedatabase.app wss://*.firebaseio.com">
+  <meta name="theme-color" content="#090a14">
+  <title>Bingo Night｜After Breakfast Club</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <main class="wrap" id="shell">
+    <header class="masthead">
+      <div class="brand">
+        <img class="brand-logo" src="./abc-logo.svg" width="520" height="270" alt="ABC After Breakfast Club">
+        <div>
+          <h1>BINGO NIGHT</h1>
+          <p class="subtitle">現場攪珠 · 1–75</p>
+        </div>
+      </div>
+
+      <aside class="invite" id="invite" aria-labelledby="invite-heading" hidden>
+        <div class="invite-text">
+          <h2 id="invite-heading">掃碼加入房間</h2>
+          <a class="invite-site" id="invite-site" target="_blank" rel="noopener noreferrer"></a>
+          <p class="invite-code">房號 <strong id="invite-code"></strong></p>
+          <button class="quiet-button" type="button" id="share">複製玩家連結</button>
+          <p class="share-message" id="share-message" role="status" hidden></p>
+          <p class="share-message" id="preview-note" hidden>本機預覽 · 只可在這部 Mac 開啟</p>
+        </div>
+        <a class="qr-link" id="qr-link" target="_blank" rel="noopener noreferrer" aria-label="開啟玩家連結">
+          <canvas id="room-qr" width="256" height="256" aria-label="加入房間 QR Code"></canvas>
+        </a>
+      </aside>
+    </header>
+
+    <section class="panel lobby" id="lobby" aria-labelledby="lobby-heading">
+      <h2 id="lobby-heading">加入房間</h2>
+      <form id="join-form">
+        <label for="join-code">輸入主持人提供的 8 位數房號</label>
+        <input id="join-code" name="room" autocomplete="off" inputmode="numeric" placeholder="例如 4826 0951" maxlength="10" required>
+        <button class="primary" type="submit">進入房間</button>
+      </form>
+      <div class="lobby-actions">
+        <div class="divider">主持人</div>
+        <button class="create" type="button" id="create">開新房間</button>
+        <button type="button" id="resume" hidden>返回主持人房間</button>
+      </div>
+      <p class="feedback message" id="lobby-message" role="status" hidden></p>
+      <noscript>請啟用 JavaScript 以連接房間。</noscript>
+    </section>
+
+    <section class="game" id="game" aria-labelledby="role" hidden>
+      <header class="room-bar">
+        <h2 id="role"></h2>
+        <p class="room-tag">房號 <strong id="room-code"></strong></p>
+        <span class="room-tag" id="round"></span>
+        <span class="network" id="network" role="status" data-online="false">連線中</span>
+      </header>
+
+      <div class="game-areas">
+        <div class="card draw" id="draw">
+          <div class="ball" aria-hidden="true">
+            <span class="letter" id="letter">READY</span>
+            <span class="number" id="number">–</span>
+          </div>
+          <p class="readout" aria-live="polite">
+            <span id="state">等待攪珠</span> · 已抽出 <strong id="count">0</strong> / 75
+          </p>
+          <div id="host-controls" hidden>
+            <div class="draw-controls">
+              <button class="primary" type="button" id="spin" disabled>啟動攪珠</button>
+              <button class="reveal" type="button" id="reveal" disabled>開出號碼</button>
+            </div>
+            <button class="quiet-button" type="button" id="reset" disabled>重新一局</button>
+          </div>
+          <p class="feedback message" id="game-message" role="status" hidden></p>
+        </div>
+
+        <section class="card history-card" aria-labelledby="history-heading">
+          <h3 id="history-heading">過往號碼</h3>
+          <p class="history-empty" id="history-empty">開出號碼後，之前抽出的號碼會依次顯示。</p>
+          <ol class="history-numbers" id="draw-history" hidden></ol>
+        </section>
+
+        <section class="card board-card" aria-labelledby="board-heading">
+          <h3 id="board-heading">1–75 號碼表</h3>
+          <div class="board" id="board"></div>
+        </section>
+      </div>
+      <div class="room-actions"><button class="quiet-button" type="button" id="leave">離開房間</button></div>
+    </section>
+  </main>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-label">
+    <form method="dialog">
+      <p id="reset-label">清空已抽出的號碼，開始新一局？</p>
+      <div class="draw-controls">
+        <button value="cancel">取消</button>
+        <button class="primary" value="reset">重新開始</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
