@@ -1,13 +1,18 @@
-import { toCanvas } from 'qrcode';
-import { changeGame, createRoom, denied, readRoom, watchConnection, watchRoom } from './firebase-client.mjs';
+import {
+  callerSession, changeGame, createRoom, denied, readRoom, signInCaller, signOutCaller, watchConnection, watchRoom,
+} from './firebase-client.mjs';
 import { historyOf, letterFor, parseRoomCode, randomBelow, roomLifetime, validRoomCode } from './game.mjs';
 
 const byId = id => document.getElementById(id);
+const booth = document.body.dataset.view === 'booth';
 const shell = byId('shell');
 const lobby = byId('lobby');
 const game = byId('game');
 const joinForm = byId('join-form');
 const codeInput = byId('join-code');
+const boothLogin = byId('booth-login');
+const boothMenu = byId('booth-menu');
+const passwordInput = byId('booth-password');
 const createButton = byId('create');
 const resumeButton = byId('resume');
 const lobbyMessage = byId('lobby-message');
@@ -16,15 +21,11 @@ const spinButton = byId('spin');
 const revealButton = byId('reveal');
 const resetButton = byId('reset');
 const resetDialog = byId('reset-dialog');
-const invite = byId('invite');
-const inviteSite = byId('invite-site');
-const qrLink = byId('qr-link');
-const shareMessage = byId('share-message');
 const drawHistory = byId('draw-history');
 const network = byId('network');
 const draw = byId('draw');
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const hostRoomStorage = 'bingo-night.latest-room';
+const hostRoomStorage = 'bingo-night.booth-room';
 
 let room = null;
 let unwatch = null;
@@ -34,6 +35,7 @@ let online = false;
 let clockOffset = 0;
 let animation = null;
 let expiryTimer = null;
+let renderedHistory = null;
 
 function rememberRoom(code) {
   try {
@@ -56,38 +58,21 @@ function tell(element, text = '') {
   if (element.textContent !== text) element.textContent = text;
 }
 
-function roomUrl(code) {
+function playerUrl(code) {
   const url = new URL(location.pathname, location.origin);
   if (code) url.searchParams.set('room', code);
   return url;
 }
 
-async function showInvite(currentRoom, formattedCode) {
-  const site = roomUrl();
-  const guest = roomUrl(currentRoom.code);
-  invite.hidden = !currentRoom.host;
-  qrLink.hidden = true;
-  tell(shareMessage);
-  if (!currentRoom.host) return;
-
-  inviteSite.href = site.href;
-  inviteSite.replaceChildren(site.host + '/', document.createElement('wbr'), site.pathname.slice(1));
-  byId('invite-code').textContent = formattedCode;
-  byId('preview-note').hidden = !__BINGO_EMULATOR__;
-  qrLink.href = guest.href;
-  try {
-    const canvas = byId('room-qr');
-    await toCanvas(canvas, guest.href, { width: 256, margin: 4, errorCorrectionLevel: 'M' });
-    canvas.removeAttribute('style');
-    if (room === currentRoom) qrLink.hidden = false;
-  } catch {
-    if (room === currentRoom) tell(shareMessage, '請使用上方網址及房號加入。');
-  }
-}
-
 function setLobbyLoading(working) {
   loading = working;
-  for (const field of [codeInput, joinForm.querySelector('button'), createButton, resumeButton]) field.disabled = working;
+  for (const field of lobby.querySelectorAll('button, input')) field.disabled = working;
+}
+
+function showBoothMenu(signedIn) {
+  boothLogin.hidden = signedIn;
+  boothMenu.hidden = !signedIn;
+  resumeButton.hidden = !validRoomCode(savedRoom());
 }
 
 function setBall(number) {
@@ -116,9 +101,11 @@ function isExpired(state) {
 function renderControls() {
   if (!room) return;
   const connected = online && !isExpired(room.state);
-  const available = connected && room.host && !pending;
   network.dataset.online = String(connected);
   network.textContent = connected ? '已連線' : '重新連線中';
+  if (!booth) return;
+
+  const available = connected && !pending;
   spinButton.disabled = !available || room.state.phase !== 'ready' || room.state.history.length >= 226;
   revealButton.disabled = !available || room.state.phase !== 'rolling';
   resetButton.disabled = !available;
@@ -132,18 +119,21 @@ function renderRoom() {
   const summary = rolling ? '攪珠中' : current ? '最新號碼 ' + letterFor(current) + ' ' + current : '等待攪珠';
   if (byId('state').textContent !== summary) byId('state').textContent = summary;
   byId('count').textContent = history.length;
-  byId('round').textContent = '第 ' + state.round + ' 局';
   if (!rolling) setBall(current);
   showRolling(rolling);
 
-  const previous = rolling ? history : history.slice(0, -1);
-  const labels = previous.map(number => {
-    const label = document.createElement('li');
-    label.textContent = letterFor(number) + ' ' + number;
-    return label;
-  });
-  drawHistory.replaceChildren(...labels);
-  drawHistory.hidden = labels.length === 0;
+  if (renderedHistory !== state.history) {
+    const labels = history.map((number, index) => {
+      const label = document.createElement('li');
+      label.textContent = letterFor(number) + ' ' + number;
+      if (index === history.length - 1) label.setAttribute('aria-current', 'true');
+      return label;
+    });
+    drawHistory.replaceChildren(...labels);
+    drawHistory.hidden = labels.length === 0;
+    drawHistory.scrollTop = drawHistory.scrollHeight;
+    renderedHistory = state.history;
+  }
   renderControls();
 }
 
@@ -154,43 +144,42 @@ function leaveRoom(message = '') {
   clearTimeout(expiryTimer);
   showRolling(false);
   game.hidden = true;
-  invite.hidden = true;
+  byId('active-code').hidden = true;
   delete shell.dataset.role;
   lobby.hidden = false;
-  resumeButton.hidden = !validRoomCode(savedRoom());
-  history.replaceState(null, '', roomUrl());
   tell(lobbyMessage, message);
-  codeInput.focus();
+  if (booth) {
+    createButton.focus();
+  } else {
+    history.replaceState(null, '', playerUrl());
+    codeInput.focus();
+  }
 }
 
 function scheduleExpiry() {
   clearTimeout(expiryTimer);
   if (!room) return;
-  expiryTimer = setTimeout(() => leaveRoom('房間已到期，請主持人開一個新房間。'),
+  expiryTimer = setTimeout(() => leaveRoom('房間已到期，請使用新房號。'),
     Math.max(0, room.state.createdAt + roomLifetime - serverNow()));
 }
 
-function showRoom(code, host, state) {
-  const currentRoom = { code, host, state };
+function showRoom(code, state) {
+  const currentRoom = { code, state };
   room = currentRoom;
   lobby.hidden = true;
   game.hidden = false;
-  shell.dataset.role = game.dataset.role = host ? 'host' : 'player';
-  byId('role').textContent = host ? '主持人' : '玩家';
-  const formattedCode = code.slice(0, 4) + ' ' + code.slice(4);
-  byId('player-room').hidden = host;
-  byId('room-code').textContent = formattedCode;
-  byId('host-controls').hidden = !host;
-  showInvite(currentRoom, formattedCode);
+  shell.dataset.role = game.dataset.role = booth ? 'host' : 'player';
+  byId('room-code').textContent = code.slice(0, 4) + ' ' + code.slice(4);
+  byId('active-code').hidden = false;
   tell(gameMessage);
-  history.replaceState(null, '', roomUrl(host ? '' : code));
+  if (!booth) history.replaceState(null, '', playerUrl(code));
   renderRoom();
   scheduleExpiry();
 
   unwatch = watchRoom(code, latest => {
     if (room !== currentRoom) return;
     if (!latest || latest.createdAt !== state.createdAt || isExpired(latest)) {
-      leaveRoom('房間已到期，請向主持人確認房號。');
+      leaveRoom('房間已到期，請確認最新房號。');
       return;
     }
     currentRoom.state = latest;
@@ -200,66 +189,32 @@ function showRoom(code, host, state) {
   });
 }
 
-async function openRoom(code, host) {
+async function openRoom(code) {
   if (loading) return;
   if (!validRoomCode(code)) {
     tell(lobbyMessage, '請輸入 8 位數房號。');
-    codeInput.focus();
+    codeInput?.focus();
     return;
   }
   setLobbyLoading(true);
   tell(lobbyMessage, '正在連接房間…');
+  const missing = '找不到房間。請核對房號，或使用新房號。';
   try {
-    const state = await readRoom(code, host);
+    const state = await readRoom(code, booth);
     if (!state || isExpired(state)) {
-      tell(lobbyMessage, '找不到房間。請核對房號，或請主持人開一個新房間。');
+      tell(lobbyMessage, missing);
       return;
     }
-    showRoom(code, host, state);
+    showRoom(code, state);
   } catch (error) {
-    tell(lobbyMessage, denied(error)
-      ? '找不到房間。請核對房號，或請主持人開一個新房間。'
-      : '暫時無法連接。請檢查網絡後再試。');
+    tell(lobbyMessage, denied(error) ? missing : '暫時無法連接。請檢查網絡後再試。');
   } finally {
     setLobbyLoading(false);
   }
 }
 
-joinForm.addEventListener('submit', event => {
-  event.preventDefault();
-  openRoom(parseRoomCode(codeInput.value), false);
-});
-
-createButton.addEventListener('click', async () => {
-  if (loading) return;
-  setLobbyLoading(true);
-  tell(lobbyMessage, '正在開房…');
-  try {
-    const code = await createRoom();
-    rememberRoom(code);
-    resumeButton.hidden = false;
-    const state = await readRoom(code, true);
-    if (!state) throw Error('New room could not be read.');
-    showRoom(code, true, state);
-  } catch {
-    tell(lobbyMessage, '暫時無法開房。請檢查網絡後再試。');
-  } finally {
-    setLobbyLoading(false);
-  }
-});
-
-resumeButton.addEventListener('click', () => openRoom(savedRoom(), true));
-byId('leave').addEventListener('click', () => leaveRoom());
-resetButton.addEventListener('click', () => {
-  resetDialog.returnValue = '';
-  resetDialog.showModal();
-});
-resetDialog.addEventListener('close', () => {
-  if (resetDialog.returnValue === 'reset') submitIntent('reset');
-});
-
 async function submitIntent(intent) {
-  if (!room?.host || !online || pending || isExpired(room.state)) return;
+  if (!booth || !room || !online || pending || isExpired(room.state)) return;
   const currentRoom = room;
   const expected = room.state;
   pending = true;
@@ -281,20 +236,89 @@ async function submitIntent(intent) {
   }
 }
 
-spinButton.addEventListener('click', () => submitIntent('spin'));
-revealButton.addEventListener('click', () => submitIntent('reveal'));
+function setupBooth() {
+  setLobbyLoading(true);
+  callerSession().then(showBoothMenu, () => showBoothMenu(false)).finally(() => setLobbyLoading(false));
 
-byId('share').addEventListener('click', async () => {
-  if (!room?.host) return;
-  const url = roomUrl(room.code);
-  try {
-    await navigator.clipboard.writeText(url.href);
-    tell(shareMessage, '已複製房間連結。');
-  } catch {
-    tell(shareMessage, '請分享上方網址及房號。');
+  boothLogin.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (loading) return;
+    setLobbyLoading(true);
+    tell(lobbyMessage, '正在登入…');
+    const password = passwordInput.value;
+    passwordInput.value = '';
+    try {
+      await signInCaller(password);
+      showBoothMenu(true);
+      tell(lobbyMessage);
+    } catch (error) {
+      const message = error?.code === 'auth/too-many-requests'
+        ? '登入次數過多，請稍後再試。'
+        : '登入失敗。請核對攪珠室密碼後再試。';
+      tell(lobbyMessage, message);
+    } finally {
+      setLobbyLoading(false);
+      if (!boothLogin.hidden) passwordInput.focus();
+    }
+  });
+
+  createButton.addEventListener('click', async () => {
+    if (loading) return;
+    setLobbyLoading(true);
+    tell(lobbyMessage, '正在開房…');
+    try {
+      const code = await createRoom();
+      rememberRoom(code);
+      resumeButton.hidden = false;
+      const state = await readRoom(code, true);
+      if (!state) throw Error('New room could not be read.');
+      showRoom(code, state);
+    } catch {
+      tell(lobbyMessage, '暫時無法開房。請檢查網絡後再試。');
+    } finally {
+      setLobbyLoading(false);
+    }
+  });
+
+  byId('logout').addEventListener('click', async () => {
+    setLobbyLoading(true);
+    try {
+      await signOutCaller();
+      showBoothMenu(false);
+      tell(lobbyMessage);
+    } catch {
+      tell(lobbyMessage, '未能登出，請再試。');
+    } finally {
+      setLobbyLoading(false);
+      if (!boothLogin.hidden) passwordInput.focus();
+    }
+  });
+
+  resumeButton.addEventListener('click', () => openRoom(savedRoom()));
+  resetButton.addEventListener('click', () => {
+    resetDialog.returnValue = '';
+    resetDialog.showModal();
+  });
+  resetDialog.addEventListener('close', () => {
+    if (resetDialog.returnValue === 'reset') submitIntent('reset');
+  });
+  spinButton.addEventListener('click', () => submitIntent('spin'));
+  revealButton.addEventListener('click', () => submitIntent('reveal'));
+}
+
+function setupPlayer() {
+  joinForm.addEventListener('submit', event => {
+    event.preventDefault();
+    openRoom(parseRoomCode(codeInput.value));
+  });
+  const linkedCode = parseRoomCode(new URLSearchParams(location.search).get('room') || '');
+  if (validRoomCode(linkedCode)) {
+    codeInput.value = linkedCode;
+    openRoom(linkedCode);
   }
-});
+}
 
+byId('leave').addEventListener('click', () => leaveRoom());
 const stopConnection = watchConnection((key, value) => {
   if (key === 'online') {
     online = value;
@@ -308,9 +332,5 @@ window.addEventListener('pagehide', event => {
   if (!event.persisted) stopConnection();
 });
 
-resumeButton.hidden = !validRoomCode(savedRoom());
-const linkedCode = parseRoomCode(new URLSearchParams(location.search).get('room') || '');
-if (validRoomCode(linkedCode)) {
-  codeInput.value = linkedCode;
-  openRoom(linkedCode, false);
-}
+if (booth) setupBooth();
+else setupPlayer();

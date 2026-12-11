@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { browserLocalPersistence, connectAuthEmulator, initializeAuth, signInAnonymously } from 'firebase/auth';
+import { browserSessionPersistence, connectAuthEmulator, initializeAuth, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import {
   connectDatabaseEmulator, forceWebSockets, get, getDatabase, onValue, ref, runTransaction,
   serverTimestamp, set,
@@ -7,6 +7,7 @@ import {
 import { initialState, newRoomCode, nextState } from './game.mjs';
 
 const emulator = __BINGO_EMULATOR__;
+const boothEmail = 'caller@bingo-night.invalid';
 const app = initializeApp(__FIREBASE_CONFIG__);
 forceWebSockets();
 const db = getDatabase(app);
@@ -21,17 +22,42 @@ export function denied(error) {
   return /permission[_-]denied/i.test(error?.code || error?.message || '');
 }
 
-async function hostUser() {
+function boothAuth() {
   if (!auth) {
-    auth = initializeAuth(app, { persistence: browserLocalPersistence });
+    auth = initializeAuth(app, { persistence: browserSessionPersistence });
     if (emulator) connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
   }
+  return auth;
+}
+
+export async function callerSession() {
+  const auth = boothAuth();
   await auth.authStateReady();
-  return auth.currentUser || (await signInAnonymously(auth)).user;
+  const user = auth.currentUser;
+  if (user?.email !== boothEmail) return false;
+  try {
+    return (await get(ref(db, 'access/caller'))).val() === user.uid;
+  } catch (error) {
+    if (denied(error)) return false;
+    throw error;
+  }
+}
+
+export async function signInCaller(password) {
+  const auth = boothAuth();
+  await signInWithEmailAndPassword(auth, boothEmail, password);
+  if (await callerSession()) return;
+  await signOut(auth);
+  throw Error('This identity does not have caller access.');
+}
+
+export function signOutCaller() {
+  return signOut(boothAuth());
 }
 
 export async function createRoom() {
-  const host = await hostUser();
+  const host = boothAuth().currentUser;
+  if (!host) throw Error('Caller sign-in is required.');
   for (let attempt = 0; attempt < 4; attempt += 1) {
     const code = newRoomCode();
     try {
@@ -46,7 +72,8 @@ export async function createRoom() {
 
 export async function readRoom(code, host) {
   if (host) {
-    const user = await hostUser();
+    const user = boothAuth().currentUser;
+    if (!user) return null;
     const owner = await get(ref(db, 'rooms/' + code + '/owner'));
     if (owner.val() !== user.uid) return null;
   }

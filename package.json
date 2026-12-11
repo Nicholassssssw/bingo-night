@@ -9,8 +9,7 @@
     "test:connections": "node tests/connections.mjs"
   },
   "dependencies": {
-    "firebase": "13.5.0",
-    "qrcode": "1.5.4"
+    "firebase": "13.5.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2"

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://bingo-night-nw-261211-default-rtdb.asia-southeast1.firebasedatabase.app wss://bingo-night-nw-261211-default-rtdb.asia-southeast1.firebasedatabase.app wss://*.firebasedatabase.app wss://*.firebaseio.com">
+  <meta name="theme-color" content="#090a14">
+  <title>ABC 攪珠室｜Bingo Night</title>
+  <link rel="stylesheet" href="../style.css">
+  <script type="module" src="../app.js"></script>
+</head>
+<body data-view="booth">
+  <main class="wrap" id="shell">
+    <header class="masthead">
+      <img class="brand-logo" src="../abc-logo.svg" width="520" height="270" alt="ABC After Breakfast Club">
+      <h1>BINGO NIGHT</h1>
+      <p class="active-code" id="active-code" hidden>房號 <strong id="room-code"></strong></p>
+    </header>
+
+    <section class="panel lobby" id="lobby" aria-labelledby="lobby-heading">
+      <h2 id="lobby-heading">ABC 攪珠室</h2>
+<form id="booth-login" method="post" hidden>
+  <label for="booth-password">攪珠室密碼</label>
+  <input id="booth-password" name="password" type="password" autocomplete="current-password" required>
+  <button class="primary" type="submit">進入攪珠室</button>
+</form>
+<div class="lobby-actions" id="booth-menu" hidden>
+  <button class="create" type="button" id="create">開新房間</button>
+  <button type="button" id="resume" hidden>返回攪珠台</button>
+  <button class="quiet-button" type="button" id="logout">登出攪珠室</button>
+</div>
+      <p class="feedback message" id="lobby-message" role="status" hidden></p>
+      <noscript>請啟用 JavaScript 以連接房間。</noscript>
+    </section>
+
+    <section class="game" id="game" aria-labelledby="role" hidden>
+      <header class="room-bar">
+        <h2 id="role">攪珠台</h2>
+        <span class="network" id="network" role="status" data-online="false">連線中</span>
+        <button class="quiet-button" type="button" id="leave">離開房間</button>
+      </header>
+
+      <div class="game-areas">
+        <div class="card draw" id="draw">
+          <div class="ball" aria-hidden="true">
+            <span class="letter" id="letter">READY</span>
+            <span class="number" id="number">–</span>
+          </div>
+          <p class="readout" aria-live="polite">
+            <span id="state">等待攪珠</span> · 已抽出 <strong id="count">0</strong> / 75
+          </p>
+          <div class="draw-controls">
+            <button class="primary" type="button" id="spin" disabled>啟動攪珠</button>
+            <button class="reveal" type="button" id="reveal" disabled>開出號碼</button>
+          </div>
+          <p class="feedback message" id="game-message" role="status" hidden></p>
+        </div>
+
+        <section class="card history-card" aria-labelledby="history-heading">
+          <h3 id="history-heading">過往號碼</h3>
+          <ol class="history-numbers" id="draw-history" aria-labelledby="history-heading" tabindex="0" hidden></ol>
+        </section>
+      </div>
+      <div class="booth-footer">
+        <button class="quiet-button" type="button" id="reset" disabled>重新一局</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="reset-dialog" aria-labelledby="reset-label">
+    <form method="dialog">
+      <p id="reset-label">清空已抽出的號碼，重新開始？</p>
+      <div class="draw-controls">
+        <button value="cancel">取消</button>
+        <button class="primary" value="reset">重新開始</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

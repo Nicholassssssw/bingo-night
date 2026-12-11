@@ -76,69 +76,49 @@ button:disabled { opacity: .42; cursor: default; }
 .wrap { max-width: 540px; margin: auto; padding: 22px 16px 28px; }
 .wrap[data-role="host"] { max-width: 1140px; }
 
+
 .masthead {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
   padding-bottom: 17px;
   border-bottom: 1px solid #49415e;
   margin-bottom: 16px;
 }
-.brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .brand-logo {
-  flex: none;
-  width: 132px;
+  display: block;
+  width: min(100%, 132px);
   height: auto;
   border-radius: 3px;
   box-shadow: 0 0 19px #368aff38;
 }
 h1 {
-  margin: 0 0 4px;
+  margin: 0;
+  text-align: center;
   color: transparent;
   background: linear-gradient(90deg, var(--cyan), #a198ff 44%, var(--purple) 65%, var(--pink));
   background-clip: text;
   text-shadow: 0 0 24px #d05cfd3b;
-  font-size: clamp(1.42rem, 4vw, 2.38rem);
-  line-height: .98;
-  letter-spacing: .045em;
+  font-size: clamp(1.12rem, 4vw, 2.38rem);
+  line-height: 1;
+  letter-spacing: .035em;
   font-weight: 900;
 }
-.subtitle { margin: 0; color: var(--muted); font-size: .83rem; }
-
-.invite {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 13px;
-  min-width: 320px;
-  max-width: 420px;
-  padding: 11px 11px 11px 15px;
-  border-radius: 12px;
-  border: 1px solid #62466e;
-  background: linear-gradient(140deg, #241b37, #111327);
-  box-shadow: 0 0 22px #dc5dff24;
+.active-code {
+  justify-self: end;
+  margin: 0;
+  text-align: right;
+  color: var(--muted);
+  font-size: .7rem;
 }
-.invite h2 { margin: 0 0 5px; font-size: .78rem; color: var(--muted); }
-.invite-site {
+.active-code strong {
   display: block;
-  color: var(--cyan);
-  overflow-wrap: anywhere;
-  font-size: .9rem;
-  font-weight: 700;
-  text-underline-offset: 3px;
-}
-.invite-code { margin: 6px 0 0; font-size: .75rem; color: var(--muted); }
-.invite-code strong {
-  margin-left: 4px;
+  margin-top: 4px;
   color: var(--ink);
-  font: 800 clamp(1.05rem, 2.7vw, 1.55rem) var(--tabular);
-  letter-spacing: .07em;
+  font: 800 clamp(.72rem, 2.3vw, 1rem) var(--tabular);
+  white-space: nowrap;
 }
-.invite .quiet-button { margin: 2px 0 0 -8px; padding: 2px 8px; min-height: 38px; }
-.share-message { margin: 0 0 2px; color: var(--muted); font-size: .72rem; }
-.qr-link { display: block; border-radius: 6px; background: #fff; }
-.qr-link canvas { display: block; width: 116px; height: 116px; border-radius: inherit; image-rendering: pixelated; }
 
 .panel, .card {
   background: var(--panel);
@@ -160,8 +140,6 @@ input {
   color: var(--ink);
   background: #0b0c1b;
 }
-.divider { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: .77rem; }
-.divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 
 .room-bar {
   display: flex;
@@ -173,17 +151,6 @@ input {
 .room-bar h2 { margin-right: 2px; }
 .game[data-role="host"] .room-bar h2 { color: var(--pink); }
 .room-bar .quiet-button { padding-inline: 8px; }
-.room-tag {
-  margin: 0;
-  padding: 4px 7px;
-  border-radius: 5px;
-  background: #282940;
-  color: var(--muted);
-  font-size: .73rem;
-  white-space: nowrap;
-}
-.room-tag strong { color: var(--ink); font: 700 .82rem var(--tabular); letter-spacing: .04em; }
-
 .network { margin-left: auto; font-size: .75rem; color: var(--muted); }
 .network::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #ffd487; }
 .network[data-online="true"]::before { background: #6ce7d0; box-shadow: 0 0 8px #6ce7d088; }
@@ -191,7 +158,8 @@ input {
 .game-areas { display: grid; grid-template-areas: "draw" "history"; gap: 10px; }
 .game[data-role="host"] .game-areas { grid-template-areas: "history" "draw"; }
 .draw { grid-area: draw; }
-.history-card { grid-area: history; }
+.history-card { grid-area: history; padding-block: 9px; }
+.history-card h3 { font-size: .81rem; }
 .game[data-role="host"] .draw { width: min(100%, 490px); justify-self: center; }
 
 .draw {
@@ -204,8 +172,8 @@ input {
 .ball {
   display: grid;
   align-content: center;
-  width: 126px;
-  height: 126px;
+  width: min(42vw, 174px);
+  aspect-ratio: 1;
   margin: 0 auto 12px;
   border: 4px solid var(--cyan);
   border-radius: 50%;
@@ -221,30 +189,35 @@ input {
 @keyframes shake { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 @media (prefers-reduced-motion: reduce) { .rolling .ball { animation: none; } }
 .letter { color: #a0265c; font-size: 1.08rem; font-weight: 900; line-height: 1; }
-.number { font: 900 2.85rem/1.06 var(--tabular); }
+.number { font: 900 clamp(2.85rem, 10vw, 4.25rem)/1.06 var(--tabular); }
 .readout { margin: 0; color: var(--muted); font-size: .85rem; }
 .readout strong { color: var(--ink); }
 .draw-controls { display: flex; gap: 8px; margin-top: 13px; }
 .draw-controls > button { flex: 1; }
-#host-controls .quiet-button { margin-top: 1px; min-height: 38px; }
+.booth-footer { display: flex; justify-content: flex-end; padding-top: 4px; }
 .history-numbers {
   display: flex;
   flex-wrap: wrap;
   align-content: start;
   gap: 5px;
-  max-height: 112px;
+  max-height: 72px;
   overflow-y: auto;
   list-style: none;
   padding: 0 1px 1px 0;
   margin: 8px 0 0;
 }
 .history-numbers li {
-  padding: 5px 7px;
+  padding: 3px 6px;
   border: 1px solid #81538a;
   border-radius: 5px;
   background: #30203f;
   color: #f5dfff;
   font: 700 .77rem var(--tabular);
+}
+.history-numbers li[aria-current="true"] {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: #261b00;
 }
 
 dialog {
@@ -273,77 +246,61 @@ dialog p { margin: 0; }
     padding-bottom: clamp(6px, 1.4cqh, 16px);
     margin-bottom: clamp(4px, 1.2cqh, 14px);
   }
-  .wrap[data-role="host"] .brand-logo { width: clamp(124px, 13cqw, 216px); }
-  .wrap[data-role="host"] h1 { font-size: clamp(1.8rem, 4cqw, 4.5rem); }
-  .wrap[data-role="host"] .subtitle { font-size: clamp(.8rem, 1.45cqw, 1.3rem); }
-  .wrap[data-role="host"] .invite {
-    min-width: 315px;
-    max-width: clamp(325px, 36cqw, 570px);
-    padding: clamp(7px, 1.4cqh, 15px);
-  }
-  .wrap[data-role="host"] .invite-site { font-size: clamp(.82rem, 1.25cqw, 1.13rem); }
-  .wrap[data-role="host"] .qr-link canvas {
-    width: clamp(84px, 18cqh, 172px);
-    height: auto;
-  }
-  .wrap[data-role="host"] .invite .quiet-button,
-  .game[data-role="host"] .room-bar .quiet-button {
-    min-height: clamp(28px, 5.5cqh, 44px);
-  }
+
+  .wrap[data-role="host"] .masthead { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .wrap[data-role="host"] .brand-logo { width: min(100%, clamp(124px, 13cqw, 216px)); }
+  .wrap[data-role="host"] h1 { font-size: clamp(1.7rem, 4.15cqw, 4.5rem); }
+  .wrap[data-role="host"] .active-code { font-size: clamp(.67rem, 1.05cqw, 1rem); }
+  .wrap[data-role="host"] .active-code strong { font-size: clamp(.94rem, 2.2cqw, 2rem); }
   .game[data-role="host"] {
     min-height: 0;
     display: grid;
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
   .game[data-role="host"] .room-bar { margin-bottom: clamp(3px, 1cqh, 12px); }
   .game[data-role="host"] .game-areas {
     min-height: 0;
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr);
     gap: clamp(5px, 1.4cqh, 16px);
   }
-  .game[data-role="host"] .card { padding: clamp(8px, 2cqh, 24px); }
-  .game[data-role="host"] .history-card {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  .game[data-role="host"] .history-card h3 { font-size: clamp(.82rem, 1.65cqw, 1.55rem); }
+  .game[data-role="host"] .history-card { padding: clamp(7px, 1.35cqh, 15px); }
+  .game[data-role="host"] .history-card h3 { font-size: clamp(.75rem, 1.05cqw, 1.05rem); }
   .game[data-role="host"] .history-numbers {
-    flex: 1;
-    min-height: 0;
-    max-height: none;
-    gap: clamp(4px, .55cqw, 10px);
+    max-height: clamp(35px, 11cqh, 98px);
+    gap: clamp(4px, .5cqw, 9px);
   }
   .game[data-role="host"] .history-numbers li {
-    padding: clamp(3px, .65cqh, 8px) clamp(6px, .8cqw, 13px);
-    font-size: clamp(.69rem, 1.28cqw, 1.4rem);
+    padding: 3px clamp(5px, .66cqw, 12px);
+    font-size: clamp(.68rem, .97cqw, 1.05rem);
   }
-  .game[data-role="host"] .draw { width: min(100%, max(380px, 42cqw)); }
+  .game[data-role="host"] .draw {
+    width: min(100%, max(410px, 55cqw));
+    min-height: 0;
+    padding: clamp(8px, 2cqh, 24px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
   .game[data-role="host"] .ball {
-    width: clamp(83px, 21cqh, 205px);
-    height: clamp(83px, 21cqh, 205px);
+    width: clamp(99px, 31cqh, 312px);
     margin-bottom: clamp(5px, 1.5cqh, 17px);
   }
-  .game[data-role="host"] .ball .number { font-size: clamp(2rem, 7.5cqh, 5.1rem); }
-  .game[data-role="host"] .readout { font-size: clamp(.78rem, 1.28cqw, 1.25rem); }
-  .game[data-role="host"] #host-controls .draw-controls { margin-top: clamp(6px, 1.8cqh, 18px); }
-  .game[data-role="host"] #host-controls button {
+  .game[data-role="host"] .ball .letter { font-size: clamp(1rem, 3.6cqh, 2.25rem); }
+  .game[data-role="host"] .ball .number { font-size: clamp(2.6rem, 12cqh, 7rem); }
+  .game[data-role="host"] .readout { font-size: clamp(.78rem, 1.3cqw, 1.23rem); }
+  .game[data-role="host"] .draw-controls { margin-top: clamp(7px, 1.8cqh, 18px); }
+  .game[data-role="host"] .draw-controls button {
     min-height: clamp(31px, 7cqh, 65px);
-    font-size: clamp(.78rem, 1.35cqw, 1.25rem);
+    font-size: clamp(.8rem, 1.35cqw, 1.25rem);
     padding-block: clamp(2px, 1cqh, 9px);
   }
-  .game[data-role="host"] #host-controls .quiet-button {
-    min-height: clamp(25px, 5.5cqh, 44px);
-    font-size: clamp(.73rem, 1.04cqw, 1rem);
+  .game[data-role="host"] .room-bar .quiet-button,
+  .game[data-role="host"] .booth-footer .quiet-button {
+    min-height: clamp(29px, 5cqh, 44px);
+    padding-block: 2px;
   }
-}
-
-@media (max-width: 610px) {
-  .masthead { flex-wrap: wrap; }
-  .invite { width: 100%; max-width: none; min-width: 0; }
-  .invite .qr-link canvas { width: 101px; height: 101px; }
 }
 @media (max-width: 400px) {
   .wrap { padding-inline: 11px; }
-  .brand-logo { width: 104px; }
+  .brand-logo { width: min(100%, 91px); }
 }

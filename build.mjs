@@ -30,7 +30,37 @@ if (emulator) {
   }
 }
 const template = await readFile('src/index.html', 'utf8');
-await writeFile(resolve(output, 'index.html'), template.replace('__CSP__', policy));
+const boothPath = resolve(output, 'callers-booth');
+await mkdir(boothPath, { recursive: true });
+for (const view of ['player', 'booth']) {
+  const booth = view === 'booth';
+  const slots = {
+    CSP: policy,
+    TITLE: booth ? 'ABC 攪珠室｜Bingo Night' : 'Bingo Night｜After Breakfast Club',
+    ASSET_BASE: booth ? '../' : './',
+    VIEW: view,
+    ROLE: booth ? '攪珠台' : '玩家',
+    LOBBY: (await readFile('src/' + view + '-lobby.html', 'utf8')).trim(),
+    DRAW_CONTROLS: booth ? `<div class="draw-controls">
+            <button class="primary" type="button" id="spin" disabled>啟動攪珠</button>
+            <button class="reveal" type="button" id="reveal" disabled>開出號碼</button>
+          </div>` : '',
+    RESET_CONTROL: booth ? `<div class="booth-footer">
+        <button class="quiet-button" type="button" id="reset" disabled>重新一局</button>
+      </div>` : '',
+    RESET_DIALOG: booth ? `<dialog id="reset-dialog" aria-labelledby="reset-label">
+    <form method="dialog">
+      <p id="reset-label">清空已抽出的號碼，重新開始？</p>
+      <div class="draw-controls">
+        <button value="cancel">取消</button>
+        <button class="primary" value="reset">重新開始</button>
+      </div>
+    </form>
+  </dialog>` : '',
+  };
+  const html = template.replace(/__([A-Z_]+)__/g, (_, slot) => slots[slot]).replace(/^[ \t]+$/gm, '');
+  await writeFile(resolve(booth ? boothPath : output, 'index.html'), html);
+}
 await build({
   entryPoints: ['src/app.mjs'], outfile: resolve(output, 'app.js'), bundle: true, minify: true,
   format: 'esm', target: ['es2022'], legalComments: 'eof',
