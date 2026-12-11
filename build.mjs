@@ -8,7 +8,7 @@ const firebaseConfig = emulator ? {
   apiKey: 'emulator-only',
   authDomain: 'localhost',
   projectId: 'demo-bingo-night',
-  databaseURL: 'https://demo-bingo-night.firebaseio.com',
+  databaseURL: 'https://demo-bingo-night-default-rtdb.firebaseio.com',
 } : JSON.parse(await readFile('firebase.web.json', 'utf8'));
 
 const database = new URL(firebaseConfig.databaseURL);

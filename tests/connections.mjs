@@ -4,7 +4,7 @@ import { initialState, newRoomCode } from '../src/game.mjs';
 
 const authOrigin = 'http://127.0.0.1:9099';
 const dbOrigin = 'http://127.0.0.1:9000';
-const namespace = 'demo-bingo-night';
+const namespace = 'demo-bingo-night-default-rtdb';
 const serverTime = { '.sv': 'timestamp' };
 
 async function createIdentity() {
