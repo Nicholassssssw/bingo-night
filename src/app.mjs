@@ -72,7 +72,7 @@ async function showInvite(currentRoom, formattedCode) {
   if (!currentRoom.host) return;
 
   inviteSite.href = site.href;
-  inviteSite.textContent = site.host + site.pathname;
+  inviteSite.replaceChildren(site.host + '/', document.createElement('wbr'), site.pathname.slice(1));
   byId('invite-code').textContent = formattedCode;
   byId('preview-note').hidden = !__BINGO_EMULATOR__;
   qrLink.href = guest.href;
