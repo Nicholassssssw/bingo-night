@@ -106,18 +106,35 @@ h1 {
   font-weight: 900;
 }
 .active-code {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   justify-self: end;
   margin: 0;
   text-align: right;
   color: var(--muted);
   font-size: .7rem;
 }
+.active-code p { margin: 0; }
 .active-code strong {
   display: block;
   margin-top: 4px;
   color: var(--ink);
   font: 800 clamp(.72rem, 2.3vw, 1rem) var(--tabular);
   white-space: nowrap;
+}
+.room-qr {
+  display: block;
+  flex: none;
+  border-radius: 5px;
+  background: #fff;
+}
+.room-qr canvas {
+  display: block;
+  width: 79px;
+  height: auto;
+  border-radius: inherit;
+  image-rendering: pixelated;
 }
 
 .panel, .card {
@@ -252,6 +269,7 @@ dialog p { margin: 0; }
   .wrap[data-role="host"] h1 { font-size: clamp(1.7rem, 4.15cqw, 4.5rem); }
   .wrap[data-role="host"] .active-code { font-size: clamp(.67rem, 1.05cqw, 1rem); }
   .wrap[data-role="host"] .active-code strong { font-size: clamp(.94rem, 2.2cqw, 2rem); }
+  .wrap[data-role="host"] .room-qr canvas { width: clamp(82px, 16cqh, 146px); }
   .game[data-role="host"] {
     min-height: 0;
     display: grid;
@@ -298,6 +316,12 @@ dialog p { margin: 0; }
   .game[data-role="host"] .booth-footer .quiet-button {
     min-height: clamp(29px, 5cqh, 44px);
     padding-block: 2px;
+  }
+}
+@media (max-width: 650px) {
+  .wrap[data-role="host"] .active-code {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }
 @media (max-width: 400px) {

@@ -40,6 +40,9 @@ for (const view of ['player', 'booth']) {
     ASSET_BASE: booth ? '../' : './',
     VIEW: view,
     ROLE: booth ? '攪珠台' : '玩家',
+    ROOM_QR: booth ? `<a class="room-qr" id="room-qr" aria-label="開啟已填房號的玩家頁面" target="_blank" rel="noopener noreferrer" hidden>
+          <canvas aria-hidden="true"></canvas>
+        </a>` : '',
     LOBBY: (await readFile('src/' + view + '-lobby.html', 'utf8')).trim(),
     DRAW_CONTROLS: booth ? `<div class="draw-controls">
             <button class="primary" type="button" id="spin" disabled>啟動攪珠</button>

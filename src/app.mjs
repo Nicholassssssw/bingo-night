@@ -1,3 +1,4 @@
+import { toCanvas } from 'qrcode';
 import {
   callerSession, changeGame, createRoom, denied, readRoom, signInCaller, signOutCaller, watchConnection, watchRoom,
 } from './firebase-client.mjs';
@@ -58,10 +59,26 @@ function tell(element, text = '') {
   if (element.textContent !== text) element.textContent = text;
 }
 
-function playerUrl(code) {
-  const url = new URL(location.pathname, location.origin);
-  if (code) url.searchParams.set('room', code);
+function playerUrl(code, parameter = 'room') {
+  const url = new URL(booth ? '../' : './', location.href);
+  if (code) url.searchParams.set(parameter, code);
   return url;
+}
+
+async function showRoomQr(currentRoom) {
+  const link = byId('room-qr');
+  const canvas = link.querySelector('canvas');
+  const destination = playerUrl(currentRoom.code, 'code').href;
+  link.hidden = true;
+  try {
+    await toCanvas(canvas, destination, { scale: 6, margin: 4, errorCorrectionLevel: 'M' });
+    canvas.removeAttribute('style');
+  } catch {
+    return; // The room number is still available for manual entry.
+  }
+  if (room !== currentRoom) return;
+  link.href = destination;
+  link.hidden = false;
 }
 
 function setLobbyLoading(working) {
@@ -172,7 +189,8 @@ function showRoom(code, state) {
   byId('room-code').textContent = code.slice(0, 4) + ' ' + code.slice(4);
   byId('active-code').hidden = false;
   tell(gameMessage);
-  if (!booth) history.replaceState(null, '', playerUrl(code));
+  if (booth) showRoomQr(currentRoom);
+  else history.replaceState(null, '', playerUrl(code));
   renderRoom();
   scheduleExpiry();
 
@@ -311,11 +329,15 @@ function setupPlayer() {
     event.preventDefault();
     openRoom(parseRoomCode(codeInput.value));
   });
-  const linkedCode = parseRoomCode(new URLSearchParams(location.search).get('room') || '');
+  const params = new URLSearchParams(location.search);
+  const linkedCode = parseRoomCode(params.get('room') || '');
   if (validRoomCode(linkedCode)) {
     codeInput.value = linkedCode;
     openRoom(linkedCode);
+    return;
   }
+  const prefilledCode = parseRoomCode(params.get('code') || '');
+  if (validRoomCode(prefilledCode)) codeInput.value = prefilledCode;
 }
 
 byId('leave').addEventListener('click', () => leaveRoom());

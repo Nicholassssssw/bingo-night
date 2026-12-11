@@ -15,7 +15,12 @@
     <header class="masthead">
       <img class="brand-logo" src="../abc-logo.svg" width="520" height="270" alt="ABC After Breakfast Club">
       <h1>BINGO NIGHT</h1>
-      <p class="active-code" id="active-code" hidden>房號 <strong id="room-code"></strong></p>
+      <div class="active-code" id="active-code" hidden>
+        <p>房號 <strong id="room-code"></strong></p>
+        <a class="room-qr" id="room-qr" aria-label="開啟已填房號的玩家頁面" target="_blank" rel="noopener noreferrer" hidden>
+          <canvas aria-hidden="true"></canvas>
+        </a>
+      </div>
     </header>
 
     <section class="panel lobby" id="lobby" aria-labelledby="lobby-heading">
