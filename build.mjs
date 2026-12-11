@@ -24,7 +24,11 @@ const policy = [
 ].join('; ');
 
 await mkdir(output, { recursive: true });
-if (emulator) await copyFile('docs/style.css', resolve(output, 'style.css'));
+if (emulator) {
+  for (const asset of ['style.css', 'abc-logo.jpg']) {
+    await copyFile('docs/' + asset, resolve(output, asset));
+  }
+}
 const template = await readFile('src/index.html', 'utf8');
 await writeFile(resolve(output, 'index.html'), template.replace('__CSP__', policy));
 await build({

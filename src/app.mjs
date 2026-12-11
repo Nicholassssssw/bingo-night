@@ -1,7 +1,9 @@
+import { toCanvas } from 'qrcode';
 import { changeGame, createRoom, denied, readRoom, watchConnection, watchRoom } from './firebase-client.mjs';
 import { historyOf, letterFor, letters, parseRoomCode, randomBelow, roomLifetime, validRoomCode } from './game.mjs';
 
 const byId = id => document.getElementById(id);
+const shell = byId('shell');
 const lobby = byId('lobby');
 const game = byId('game');
 const joinForm = byId('join-form');
@@ -14,7 +16,11 @@ const spinButton = byId('spin');
 const revealButton = byId('reveal');
 const resetButton = byId('reset');
 const resetDialog = byId('reset-dialog');
-const shareBox = byId('share-box');
+const invite = byId('invite');
+const inviteSite = byId('invite-site');
+const qrLink = byId('qr-link');
+const shareMessage = byId('share-message');
+const drawHistory = byId('draw-history');
 const network = byId('network');
 const draw = byId('draw');
 const cells = new Map();
@@ -55,6 +61,29 @@ function roomUrl(code) {
   const url = new URL(location.pathname, location.origin);
   if (code) url.searchParams.set('room', code);
   return url;
+}
+
+async function showInvite(currentRoom, formattedCode) {
+  const site = roomUrl();
+  const guest = roomUrl(currentRoom.code);
+  invite.hidden = !currentRoom.host;
+  qrLink.hidden = true;
+  tell(shareMessage);
+  if (!currentRoom.host) return;
+
+  inviteSite.href = site.href;
+  inviteSite.textContent = site.host + site.pathname;
+  byId('invite-code').textContent = formattedCode;
+  byId('preview-note').hidden = !__BINGO_EMULATOR__;
+  qrLink.href = guest.href;
+  try {
+    const canvas = byId('room-qr');
+    await toCanvas(canvas, guest.href, { width: 256, margin: 4, errorCorrectionLevel: 'M' });
+    canvas.removeAttribute('style');
+    if (room === currentRoom) qrLink.hidden = false;
+  } catch {
+    if (room === currentRoom) tell(shareMessage, '請使用上方網址及房號加入。');
+  }
 }
 
 function setLobbyLoading(working) {
@@ -128,15 +157,15 @@ function renderRoom() {
   if (!rolling) setBall(current);
   showRolling(rolling);
 
-  const recent = byId('recent');
-  const bubbles = history.slice(0, -1).slice(-5).reverse().map(number => {
-    const ball = document.createElement('span');
-    ball.className = 'mini-ball';
-    ball.textContent = letterFor(number) + number;
-    return ball;
+  const previous = rolling ? history : history.slice(0, -1);
+  const labels = previous.map(number => {
+    const label = document.createElement('li');
+    label.textContent = letterFor(number) + ' ' + number;
+    return label;
   });
-  recent.replaceChildren(...bubbles);
-  if (!bubbles.length) recent.textContent = '過往號碼將在這裡顯示';
+  drawHistory.replaceChildren(...labels);
+  drawHistory.hidden = labels.length === 0;
+  byId('history-empty').hidden = labels.length > 0;
 
   const called = new Set(history);
   for (const [number, cell] of cells) {
@@ -153,6 +182,8 @@ function leaveRoom(message = '') {
   clearTimeout(expiryTimer);
   showRolling(false);
   game.hidden = true;
+  invite.hidden = true;
+  delete shell.dataset.role;
   lobby.hidden = false;
   resumeButton.hidden = !validRoomCode(savedRoom());
   history.replaceState(null, '', roomUrl());
@@ -172,11 +203,12 @@ function showRoom(code, host, state) {
   room = currentRoom;
   lobby.hidden = true;
   game.hidden = false;
-  game.dataset.role = host ? 'host' : 'player';
+  shell.dataset.role = game.dataset.role = host ? 'host' : 'player';
   byId('role').textContent = host ? '主持人' : '玩家';
-  byId('room-code').textContent = code.slice(0, 4) + ' ' + code.slice(4);
+  const formattedCode = code.slice(0, 4) + ' ' + code.slice(4);
+  byId('room-code').textContent = formattedCode;
   byId('host-controls').hidden = !host;
-  shareBox.hidden = true;
+  showInvite(currentRoom, formattedCode);
   tell(gameMessage);
   history.replaceState(null, '', roomUrl(host ? '' : code));
   renderRoom();
@@ -280,16 +312,13 @@ spinButton.addEventListener('click', () => submitIntent('spin'));
 revealButton.addEventListener('click', () => submitIntent('reveal'));
 
 byId('share').addEventListener('click', async () => {
+  if (!room?.host) return;
   const url = roomUrl(room.code);
-  const link = byId('share-url');
-  link.href = url;
-  link.textContent = url;
-  shareBox.hidden = false;
   try {
-    await navigator.clipboard.writeText(url.toString());
-    tell(gameMessage, '已複製房間連結。');
+    await navigator.clipboard.writeText(url.href);
+    tell(shareMessage, '已複製房間連結。');
   } catch {
-    tell(gameMessage, '可複製上方連結給玩家。');
+    tell(shareMessage, '請分享上方網址及房號。');
   }
 });
 
