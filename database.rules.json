@@ -1,0 +1,48 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".write": "auth != null && $code.matches(/^[1-9][0-9]{7}$/) && newData.exists() && (!data.exists() || (data.exists() && data.child('public/createdAt').val() + 86400000 <= now)) && newData.child('owner').val() === auth.uid",
+        ".validate": "newData.hasChildren(['owner', 'public'])",
+        "owner": {
+          ".read": "auth != null && data.val() === auth.uid && data.parent().child('public/createdAt').val() + 86400000 > now",
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "public": {
+          ".read": "data.exists() && data.child('createdAt').val() + 86400000 > now",
+          ".write": "auth != null && data.parent().child('owner').val() === auth.uid && newData.exists() && (data.exists() && data.child('createdAt').val() + 86400000 > now)",
+          ".validate": "newData.hasChildren(['phase', 'history', 'last', 'round', 'revision', 'createdAt', 'updatedAt']) && (((!data.exists() || data.child('createdAt').val() + 86400000 <= now) && (newData.child('phase').val() === 'ready' && newData.child('history').val() === ',' && newData.child('last').val() === '00' && newData.child('revision').val() === 0 && newData.child('round').val() === 1 && newData.child('createdAt').val() === newData.child('updatedAt').val())) || ((data.exists() && data.child('createdAt').val() + 86400000 > now) && (newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('revision').val() === data.child('revision').val() + 1 && newData.child('updatedAt').val() >= data.child('updatedAt').val() + 150 && ((newData.child('round').val() === data.child('round').val() + 1 && newData.child('phase').val() === 'ready' && newData.child('history').val() === ',' && newData.child('last').val() === '00') || (newData.child('round').val() === data.child('round').val() && ((data.child('phase').val() === 'ready' && newData.child('phase').val() === 'rolling' && data.child('history').val().length < 226 && newData.child('history').val() === data.child('history').val() && newData.child('last').val() === data.child('last').val()) || (data.child('phase').val() === 'rolling' && newData.child('phase').val() === 'ready' && newData.child('last').val().matches(/^(0[1-9]|[1-6][0-9]|7[0-5])$/) && !data.child('history').val().contains(',' + newData.child('last').val() + ',') && newData.child('history').val() === data.child('history').val() + newData.child('last').val() + ',')))))))",
+          "phase": {
+            ".validate": "newData.val() === 'ready' || newData.val() === 'rolling'"
+          },
+          "history": {
+            ".validate": "newData.isString() && newData.val().matches(/^,((0[1-9]|[1-6][0-9]|7[0-5]),){0,75}$/)"
+          },
+          "last": {
+            ".validate": "newData.isString() && newData.val().matches(/^(0[0-9]|[1-6][0-9]|7[0-5])$/)"
+          },
+          "round": {
+            ".validate": "newData.isNumber() && newData.val() >= 1"
+          },
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 5000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
