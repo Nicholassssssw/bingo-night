@@ -55,9 +55,10 @@
     <section class="game" id="game" aria-labelledby="role" hidden>
       <header class="room-bar">
         <h2 id="role"></h2>
-        <p class="room-tag">房號 <strong id="room-code"></strong></p>
+        <p class="room-tag" id="player-room">房號 <strong id="room-code"></strong></p>
         <span class="room-tag" id="round"></span>
         <span class="network" id="network" role="status" data-online="false">連線中</span>
+        <button class="quiet-button" type="button" id="leave">離開房間</button>
       </header>
 
       <div class="game-areas">
@@ -81,16 +82,9 @@
 
         <section class="card history-card" aria-labelledby="history-heading">
           <h3 id="history-heading">過往號碼</h3>
-          <p class="history-empty" id="history-empty">開出號碼後，之前抽出的號碼會依次顯示。</p>
-          <ol class="history-numbers" id="draw-history" hidden></ol>
-        </section>
-
-        <section class="card board-card" aria-labelledby="board-heading">
-          <h3 id="board-heading">1–75 號碼表</h3>
-          <div class="board" id="board"></div>
+          <ol class="history-numbers" id="draw-history" aria-labelledby="history-heading" tabindex="0" hidden></ol>
         </section>
       </div>
-      <div class="room-actions"><button class="quiet-button" type="button" id="leave">離開房間</button></div>
     </section>
   </main>
 

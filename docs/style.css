@@ -28,7 +28,7 @@ body {
 button, input { font: inherit; }
 button, input, a { -webkit-tap-highlight-color: transparent; }
 a { color: var(--cyan); }
-button:focus-visible, input:focus-visible, a:focus-visible {
+button:focus-visible, input:focus-visible, a:focus-visible, .history-numbers:focus-visible {
   outline: 2px solid var(--cyan);
   outline-offset: 4px;
 }
@@ -172,6 +172,7 @@ input {
 }
 .room-bar h2 { margin-right: 2px; }
 .game[data-role="host"] .room-bar h2 { color: var(--pink); }
+.room-bar .quiet-button { padding-inline: 8px; }
 .room-tag {
   margin: 0;
   padding: 4px 7px;
@@ -187,11 +188,10 @@ input {
 .network::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: #ffd487; }
 .network[data-online="true"]::before { background: #6ce7d0; box-shadow: 0 0 8px #6ce7d088; }
 
-.game-areas { display: grid; grid-template-areas: "draw" "history" "board"; gap: 10px; }
-.game[data-role="host"] .game-areas { grid-template-areas: "board" "history" "draw"; }
+.game-areas { display: grid; grid-template-areas: "draw" "history"; gap: 10px; }
+.game[data-role="host"] .game-areas { grid-template-areas: "history" "draw"; }
 .draw { grid-area: draw; }
 .history-card { grid-area: history; }
-.board-card { grid-area: board; }
 .game[data-role="host"] .draw { width: min(100%, 490px); justify-self: center; }
 
 .draw {
@@ -227,12 +227,10 @@ input {
 .draw-controls { display: flex; gap: 8px; margin-top: 13px; }
 .draw-controls > button { flex: 1; }
 #host-controls .quiet-button { margin-top: 1px; min-height: 38px; }
-.room-actions { display: flex; justify-content: center; margin-top: 5px; }
-
-.history-empty { color: var(--muted); font-size: .78rem; margin: 7px 0 0; }
 .history-numbers {
   display: flex;
   flex-wrap: wrap;
+  align-content: start;
   gap: 5px;
   max-height: 112px;
   overflow-y: auto;
@@ -249,23 +247,6 @@ input {
   font: 700 .77rem var(--tabular);
 }
 
-.board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 8px; }
-.column { display: grid; gap: 4px; min-width: 0; text-align: center; }
-.column strong { color: var(--cyan); align-self: center; }
-.cell {
-  border-radius: 4px;
-  padding: 4px 0;
-  color: #a9adca;
-  background: #22243c;
-  font: 650 .75rem/1.1 var(--tabular);
-}
-.cell.called { background: #672453; color: #fff; }
-.cell.latest { background: var(--yellow); color: #271c00; box-shadow: 0 0 12px #ffe66a65; font-weight: 850; }
-
-.game[data-role="host"] .board { grid-template-columns: minmax(0, 1fr); }
-.game[data-role="host"] .column { grid-template-columns: 23px repeat(15, minmax(0, 1fr)); }
-.game[data-role="host"] .cell { padding: 5px 0; }
-
 dialog {
   width: min(92%, 350px);
   padding: 17px;
@@ -277,6 +258,86 @@ dialog {
 dialog::backdrop { background: #05070cd2; }
 dialog p { margin: 0; }
 
+@media (min-width: 760px) and (min-height: 420px) {
+  .wrap[data-role="host"] {
+    width: min(100%, calc(100dvh * 16 / 9));
+    height: min(100dvh, calc(100vw * 9 / 16));
+    max-width: none;
+    padding: clamp(10px, 1.5vmin, 24px);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    container-type: size;
+  }
+  .wrap[data-role="host"] .masthead {
+    align-items: center;
+    padding-bottom: clamp(6px, 1.4cqh, 16px);
+    margin-bottom: clamp(4px, 1.2cqh, 14px);
+  }
+  .wrap[data-role="host"] .brand-logo { width: clamp(124px, 13cqw, 216px); }
+  .wrap[data-role="host"] h1 { font-size: clamp(1.8rem, 4cqw, 4.5rem); }
+  .wrap[data-role="host"] .subtitle { font-size: clamp(.8rem, 1.45cqw, 1.3rem); }
+  .wrap[data-role="host"] .invite {
+    min-width: 315px;
+    max-width: clamp(325px, 36cqw, 570px);
+    padding: clamp(7px, 1.4cqh, 15px);
+  }
+  .wrap[data-role="host"] .invite-site { font-size: clamp(.82rem, 1.25cqw, 1.13rem); }
+  .wrap[data-role="host"] .qr-link canvas {
+    width: clamp(84px, 18cqh, 172px);
+    height: auto;
+  }
+  .wrap[data-role="host"] .invite .quiet-button,
+  .game[data-role="host"] .room-bar .quiet-button {
+    min-height: clamp(28px, 5.5cqh, 44px);
+  }
+  .game[data-role="host"] {
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .game[data-role="host"] .room-bar { margin-bottom: clamp(3px, 1cqh, 12px); }
+  .game[data-role="host"] .game-areas {
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: clamp(5px, 1.4cqh, 16px);
+  }
+  .game[data-role="host"] .card { padding: clamp(8px, 2cqh, 24px); }
+  .game[data-role="host"] .history-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .game[data-role="host"] .history-card h3 { font-size: clamp(.82rem, 1.65cqw, 1.55rem); }
+  .game[data-role="host"] .history-numbers {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    gap: clamp(4px, .55cqw, 10px);
+  }
+  .game[data-role="host"] .history-numbers li {
+    padding: clamp(3px, .65cqh, 8px) clamp(6px, .8cqw, 13px);
+    font-size: clamp(.69rem, 1.28cqw, 1.4rem);
+  }
+  .game[data-role="host"] .draw { width: min(100%, max(380px, 42cqw)); }
+  .game[data-role="host"] .ball {
+    width: clamp(83px, 21cqh, 205px);
+    height: clamp(83px, 21cqh, 205px);
+    margin-bottom: clamp(5px, 1.5cqh, 17px);
+  }
+  .game[data-role="host"] .ball .number { font-size: clamp(2rem, 7.5cqh, 5.1rem); }
+  .game[data-role="host"] .readout { font-size: clamp(.78rem, 1.28cqw, 1.25rem); }
+  .game[data-role="host"] #host-controls .draw-controls { margin-top: clamp(6px, 1.8cqh, 18px); }
+  .game[data-role="host"] #host-controls button {
+    min-height: clamp(31px, 7cqh, 65px);
+    font-size: clamp(.78rem, 1.35cqw, 1.25rem);
+    padding-block: clamp(2px, 1cqh, 9px);
+  }
+  .game[data-role="host"] #host-controls .quiet-button {
+    min-height: clamp(25px, 5.5cqh, 44px);
+    font-size: clamp(.73rem, 1.04cqw, 1rem);
+  }
+}
+
 @media (max-width: 610px) {
   .masthead { flex-wrap: wrap; }
   .invite { width: 100%; max-width: none; min-width: 0; }
@@ -285,7 +346,4 @@ dialog p { margin: 0; }
 @media (max-width: 400px) {
   .wrap { padding-inline: 11px; }
   .brand-logo { width: 104px; }
-  .game[data-role="host"] .board-card { padding-inline: 8px; }
-  .game[data-role="host"] .column { grid-template-columns: 17px repeat(15, minmax(0, 1fr)); gap: 2px; }
-  .game[data-role="host"] .cell { font-size: .64rem; }
 }

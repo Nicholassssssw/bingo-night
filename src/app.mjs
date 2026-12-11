@@ -1,6 +1,6 @@
 import { toCanvas } from 'qrcode';
 import { changeGame, createRoom, denied, readRoom, watchConnection, watchRoom } from './firebase-client.mjs';
-import { historyOf, letterFor, letters, parseRoomCode, randomBelow, roomLifetime, validRoomCode } from './game.mjs';
+import { historyOf, letterFor, parseRoomCode, randomBelow, roomLifetime, validRoomCode } from './game.mjs';
 
 const byId = id => document.getElementById(id);
 const shell = byId('shell');
@@ -23,7 +23,6 @@ const shareMessage = byId('share-message');
 const drawHistory = byId('draw-history');
 const network = byId('network');
 const draw = byId('draw');
-const cells = new Map();
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const hostRoomStorage = 'bingo-night.latest-room';
 
@@ -91,26 +90,6 @@ function setLobbyLoading(working) {
   for (const field of [codeInput, joinForm.querySelector('button'), createButton, resumeButton]) field.disabled = working;
 }
 
-function buildBoard() {
-  const board = byId('board');
-  for (const [index, letter] of Array.from(letters).entries()) {
-    const column = document.createElement('div');
-    column.className = 'column';
-    const heading = document.createElement('strong');
-    heading.textContent = letter;
-    column.append(heading);
-    for (let row = 1; row <= 15; row += 1) {
-      const number = index * 15 + row;
-      const cell = document.createElement('span');
-      cell.className = 'cell';
-      cell.textContent = number;
-      cells.set(number, cell);
-      column.append(cell);
-    }
-    board.append(column);
-  }
-}
-
 function setBall(number) {
   byId('letter').textContent = number ? letterFor(number) : 'READY';
   byId('number').textContent = number || '–';
@@ -165,13 +144,6 @@ function renderRoom() {
   });
   drawHistory.replaceChildren(...labels);
   drawHistory.hidden = labels.length === 0;
-  byId('history-empty').hidden = labels.length > 0;
-
-  const called = new Set(history);
-  for (const [number, cell] of cells) {
-    cell.classList.toggle('called', called.has(number));
-    cell.classList.toggle('latest', number === current && !rolling);
-  }
   renderControls();
 }
 
@@ -206,6 +178,7 @@ function showRoom(code, host, state) {
   shell.dataset.role = game.dataset.role = host ? 'host' : 'player';
   byId('role').textContent = host ? '主持人' : '玩家';
   const formattedCode = code.slice(0, 4) + ' ' + code.slice(4);
+  byId('player-room').hidden = host;
   byId('room-code').textContent = formattedCode;
   byId('host-controls').hidden = !host;
   showInvite(currentRoom, formattedCode);
@@ -322,7 +295,6 @@ byId('share').addEventListener('click', async () => {
   }
 });
 
-buildBoard();
 const stopConnection = watchConnection((key, value) => {
   if (key === 'online') {
     online = value;
